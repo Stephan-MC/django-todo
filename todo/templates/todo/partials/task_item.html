@@ -1,0 +1,35 @@
+<li id="task-{{ task.id }}" class="task-item{% if task.status == 'DONE' %} is-done{% endif %}">
+    <div class="task-main">
+        <button
+            type="button"
+            class="toggle-btn"
+            hx-patch="{% url 'todo' task.id %}"
+            hx-target="#task-{{ task.id }}"
+            hx-swap="outerHTML"
+            aria-label="Toggle status for {{ task.name }}"
+        >
+            {% if task.status == 'DONE' %}&#10003;{% else %}&#9675;{% endif %}
+        </button>
+        <div class="task-body">
+            <div class="task-title-row">
+                <span class="task-name">{{ task.name }}</span>
+                <span class="status-badge {% if task.status == 'DONE' %}badge-done{% else %}badge-pending{% endif %}">
+                    {% if task.status == 'DONE' %}Done{% else %}Pending{% endif %}
+                </span>
+            </div>
+            {% if task.description %}
+                <p class="task-description">{{ task.description }}</p>
+            {% endif %}
+            <p class="task-deadline">Due: {{ task.deadline|date:"M j, Y H:i" }}</p>
+        </div>
+    </div>
+    <button
+        type="button"
+        class="delete-btn"
+        hx-delete="{% url 'todo' task.id %}"
+        hx-swap="none"
+        hx-confirm="Delete this task?"
+    >
+        Delete
+    </button>
+</li>

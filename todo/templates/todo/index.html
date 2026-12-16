@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todos</title>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f6f7fb;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text: #1e293b;
+            --muted: #64748b;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --done-bg: #dcfce7;
+            --done-text: #166534;
+            --pending-bg: #fef9c3;
+            --pending-text: #854d0e;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        main {
+            max-width: 720px;
+            margin: 2.5rem auto;
+            padding: 0 1rem;
+        }
+        h1 {
+            margin: 0 0 1.25rem;
+            font-size: 1.75rem;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        .form-grid {
+            display: grid;
+            gap: 0.875rem;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+        label {
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        input[type="text"],
+        input[type="datetime-local"],
+        textarea {
+            width: 100%;
+            padding: 0.55rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            font: inherit;
+            background: #fff;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 4rem;
+        }
+        .submit-btn {
+            justify-self: start;
+            padding: 0.55rem 1.1rem;
+            border: none;
+            border-radius: 0.5rem;
+            background: var(--primary);
+            color: #fff;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .submit-btn:hover { background: var(--primary-hover); }
+        .filter-bar {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .filter-btn {
+            padding: 0.4rem 0.85rem;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--surface);
+            color: var(--text);
+            font: inherit;
+            font-size: 0.875rem;
+            cursor: pointer;
+        }
+        .filter-btn.is-active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+            font-weight: 600;
+        }
+        .error {
+            margin: 0 0 1rem;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid #fecaca;
+            font-size: 0.9rem;
+        }
+        .tasks {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .task-item {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 1rem;
+        }
+        .task-main {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            min-width: 0;
+            flex: 1;
+        }
+        .toggle-btn {
+            flex-shrink: 0;
+            width: 2rem;
+            height: 2rem;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: #fff;
+            cursor: pointer;
+            font-size: 1rem;
+            display: grid;
+            place-items: center;
+        }
+        .task-item.is-done .toggle-btn {
+            background: var(--done-bg);
+            border-color: #86efac;
+            color: var(--done-text);
+        }
+        .task-body { min-width: 0; flex: 1; }
+        .task-title-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .task-name { font-weight: 600; }
+        .task-item.is-done .task-name {
+            text-decoration: line-through;
+            color: var(--muted);
+        }
+        .status-badge {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.125rem 0.5rem;
+            border-radius: 999px;
+        }
+        .badge-done { background: var(--done-bg); color: var(--done-text); }
+        .badge-pending { background: var(--pending-bg); color: var(--pending-text); }
+        .task-description {
+            margin: 0.35rem 0 0;
+            color: var(--muted);
+            font-size: 0.925rem;
+        }
+        .task-deadline {
+            margin: 0.35rem 0 0;
+            color: var(--muted);
+            font-size: 0.8rem;
+        }
+        .delete-btn {
+            flex-shrink: 0;
+            padding: 0.35rem 0.7rem;
+            border: 1px solid #fecaca;
+            border-radius: 0.5rem;
+            background: var(--danger-bg);
+            color: var(--danger);
+            font: inherit;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .empty-state {
+            text-align: center;
+            color: var(--muted);
+            padding: 2rem 1rem;
+            background: var(--surface);
+            border: 1px dashed var(--border);
+            border-radius: 0.75rem;
+        }
+    </style>
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+    <main>
+        <h1>Todos</h1>
+
+        <section class="card">
+            <form
+                method="post"
+                action="{% url 'todos' %}"
+                hx-post="{% url 'todos' %}"
+                hx-target="#task-list"
+                hx-swap="outerHTML"
+                hx-on::after-request="if(event.detail.successful) this.reset()"
+                class="form-grid"
+            >
+                {% csrf_token %}
+                <div class="field">
+                    <label for="id_name">Task</label>
+                    <input id="id_name" type="text" name="name" placeholder="What needs to be done?" required>
+                </div>
+                <div class="field">
+                    <label for="id_description">Description</label>
+                    <textarea id="id_description" name="description" placeholder="Optional details"></textarea>
+                </div>
+                <div class="field">
+                    <label for="id_deadline">Deadline</label>
+                    <input id="id_deadline" type="datetime-local" name="deadline" required>
+                </div>
+                <button type="submit" class="submit-btn">Add Task</button>
+            </form>
+        </section>
+
+        {% include "todo/partials/task_list.html" %}
+    </main>
+</body>
+</html>

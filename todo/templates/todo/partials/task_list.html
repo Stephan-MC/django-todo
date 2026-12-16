@@ -1,0 +1,43 @@
+<section id="task-list">
+    <div class="filter-bar" role="group" aria-label="Filter tasks by status">
+        <button
+            type="button"
+            class="filter-btn{% if not current_status %} is-active{% endif %}"
+            hx-get="{% url 'todos' %}"
+            hx-target="#task-list"
+            hx-swap="outerHTML"
+        >
+            All
+        </button>
+        <button
+            type="button"
+            class="filter-btn{% if current_status == 'PENDING' %} is-active{% endif %}"
+            hx-get="{% url 'todos' %}?status=PENDING"
+            hx-target="#task-list"
+            hx-swap="outerHTML"
+        >
+            Pending
+        </button>
+        <button
+            type="button"
+            class="filter-btn{% if current_status == 'DONE' %} is-active{% endif %}"
+            hx-get="{% url 'todos' %}?status=DONE"
+            hx-target="#task-list"
+            hx-swap="outerHTML"
+        >
+            Done
+        </button>
+    </div>
+
+    {% if error %}
+        <p class="error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <ul class="tasks">
+        {% for task in tasks %}
+            {% include "todo/partials/task_item.html" %}
+        {% empty %}
+            <li class="empty-state">No tasks yet. Add one above.</li>
+        {% endfor %}
+    </ul>
+</section>
